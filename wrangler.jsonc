@@ -1,0 +1,12 @@
+// `npx wrangler deploy` runs from the repository root in Workers Builds, which is a pnpm
+// workspace: wrangler refuses to guess which of its projects to deploy, and asks for one to
+// be named. The site is the one that deploys, and its own configuration is in
+// apps/web/wrangler.jsonc — `-c` points there, with the build output it just wrote.
+{
+  "name": "my-blog",
+  "compatibility_date": "2026-01-23",
+  "assets": {
+    "directory": "./apps/web/dist",
+  },
+  "routes": [{ "pattern": "blog.konosuba.me", "custom_domain": true }],
+}
