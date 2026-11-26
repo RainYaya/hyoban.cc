@@ -1,86 +1,50 @@
-# hyoban.cc
+# 我的博客
 
-The source of [hyoban.cc](https://hyoban.cc): a personal site built with Astro and
-plain CSS, with posts, a calendar and map of Moments and trips, and search over both. It
-also holds the API and apps that record and serve them.
+Fork 自 [hyoban/hyoban.cc](https://github.com/hyoban/hyoban.cc)，按作者 `FORKING.md` 的方式配置。
 
-```
-.
-├─ apps/web/               the Astro site (@hyoban/web; its DESIGN.md describes how it looks)
-├─ data/                   the car's records, and a local copy of the API's (docs/data.md)
-├─ apps/api/               Cloudflare Worker serving the records from D1 (@hyoban/api)
-├─ apps/android/           Here, the Android app that reads and writes Moments, and its start on the Mac (Gradle)
-├─ apps/apple/             Here on the Mac in SwiftUI, and HereKit for iPhone and iPad to come (Swift)
-├─ packages/data-spec/     the Zod schemas every side shares (@hyoban/data-spec)
-├─ packages/trip-map/      the map page and trip player (@hyoban/trip-map)
-├─ packages/drawer/        the calendar's and map's drawers (@hyoban/drawer)
-├─ packages/design-tokens/ the app's design tokens, springs and icons
-├─ scripts/                data, asset and media scripts, run as `vp run <name>`
-└─ docs/                   data.md, assets.md and deploy.md
-```
+- 站点：https://blog.konosuba.me
+- API：https://my-blog-api.eslovelqy.workers.dev
+- 仓库：https://github.com/RainYaya/hyoban.cc
 
-## How it fits together
+## 相对原版改了什么
 
-```
-Android app ──POST /v2/changes──▶ API Worker (D1 + R2) ──deploy hook──▶ site build
-                                       │   ▲                                 │
-                         data:export   │   │ data:push / data:import         ▼
-                                       ▼   │                          hyoban.cc (static)
-                                     data/ (local copy, out of git)
-```
+只有四处，都是为了能跑起来：
 
-- The **API** (`apps/api`) keeps records (entries and collections), places, routes and the
-  car's statistics in D1. Photos and videos are in the `blog-images` R2 bucket, served from
-  `https://image.hyoban.cc`. Every request needs a token.
-- The **site** is static. Its build reads the API's export with `MOMENTS_API_TOKEN`. In CI
-  it fails without one; locally it falls back to made-up records.
-- **`data/`** keeps the car's records in git. The rest is a local copy of the API's, out of
-  git ([docs/data.md](docs/data.md)).
+| 文件                                          | 改动                                   | 原因                                         |
+| --------------------------------------------- | -------------------------------------- | -------------------------------------------- |
+| `site.config.json`                            | 换成我的站点信息、域名、R2 与 API 地址 | 必须                                         |
+| `data/zeekr/`                                 | 删除                                   | 没有车，作者说删掉即可                       |
+| `apps/web/src/content/posts/`                 | 清空，留一篇 hello                     | 示例文章引用了作者的旅程数据，会构建失败     |
+| `apps/web/src/data/store.ts`                  | `routes.json` 缺失时返回空集           | 新站还没有路线数据                           |
+| `apps/web/src/search-index.ts`                | 热词不再写死                           | 作者的热词（自驾、露营）搜不到东西会构建失败 |
+| `apps/web/src/components/MomentGallery.astro` | 单张竖图保持比例                       | 原版会把竖图拉伸成横框                       |
 
-## Forking
+其余全部是原版代码。
 
-See [FORKING.md](FORKING.md). Everything about who owns the site and where it lives is in
-`site.config.json`.
+## 日常
 
-## Development
+**记东西**：手机上用 App（Here）记，发布后网站会重建。
 
-A pnpm workspace driven by [Vite+](https://viteplus.dev) (`vp`); see AGENTS.md.
+**写文章**：
 
 ```sh
-vp install
-vp run dev          # the site, from the API with MOMENTS_API_TOKEN in .env, else made-up records
-vp check            # format, lint and type check, packages and API included
-vp test
-vp run build        # the static site into apps/web/dist/
+# 新建 apps/web/src/content/posts/xxx.md
+git add -A && git commit -m "新文章" && git push
 ```
 
-`.env` (see `.env.example`) may hold:
+**手动部署**：
 
-| Variable              | Used for                                                              |
-| --------------------- | --------------------------------------------------------------------- |
-| `VITE_MAPBOX_TOKEN`   | the map page's Mapbox tiles                                           |
-| `MAPBOX_STATIC_TOKEN` | the map pages' placeholders, if `VITE_MAPBOX_TOKEN` is URL-restricted |
-| `MOMENTS_API_TOKEN`   | building the site from the API, `data:export` and `data:push`         |
-| `CI`                  | if set, the build draws every Moment's share card (slow)              |
+```sh
+pnpm build && cd apps/web && npx wrangler deploy
+```
 
-Scripts that upload to R2 use Wrangler's login or `CLOUDFLARE_API_TOKEN`.
-`media:generate` needs `TMDB_API_TOKEN` or `TMDB_API_KEY`.
+## 需要的资源
 
-Other parts have their own guides:
+| 资源         | 值                                           |
+| ------------ | -------------------------------------------- |
+| D1 数据库    | `my-blog`                                    |
+| R2 桶        | `blog-images`                                |
+| 图片域名     | `image.konosuba.me`（需要开 Image Resizing） |
+| Mapbox token | `.env` 里的 `VITE_MAPBOX_TOKEN`              |
 
-- API, run locally: [apps/api](apps/api/README.md).
-- Android app, built with its own `./gradlew`: [apps/android](apps/android/README.md).
-- Native Mac app and HereKit: [apps/apple](apps/apple/README.md), built with
-  `apps/apple/scripts/mac-app.sh` and checked with `swift test`.
-
-## Deployment
-
-Workers Builds deploys the site and the API from `main`. GitHub Actions verify every push
-and release the Android and Mac apps from tags. See [docs/deploy.md](docs/deploy.md).
-
-## Thanks
-
-The 3D car's speed mode (`apps/web/src/car-model-speed.ts`) follows
-[GameMCU](https://gamemcu.com)'s [Xiaomi SU7 showroom](https://gamemcu.com/su7/): its
-tunnel of streaks, reflections, glossy floor and camera. It appears in the year review and
-the 20,000 km post, where a line credits it.
+`.env` 不进 git，里面有 `MOMENTS_API_TOKEN`、`MOMENTS_API_URL`、`VITE_MAPBOX_TOKEN`。
