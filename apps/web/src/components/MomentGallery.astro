@@ -112,9 +112,15 @@ const imageSizes = isSingle
       height: 100%;
       object-fit: cover;
 
+      /* One photo keeps its own shape, up to a limit: a phone's portrait shot was being
+         stretched into the grid's box. Both axes are given, since `height: 100%` above
+         would otherwise win. */
       .moment-gallery--1 & {
+        width: auto;
         height: auto;
+        max-width: 100%;
         max-height: 32rem;
+        margin-inline: auto;
         object-fit: contain;
       }
     }

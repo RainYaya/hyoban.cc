@@ -62,24 +62,12 @@ async function loadSearchEntries() {
   return [...moments, ...posts]
 }
 
-/** The words the empty search overlay offers, picked by hand from what the Moments are about. */
-const HOT_WORDS = [
-  '自驾',
-  '露营',
-  '床车',
-  '充电',
-  '海边',
-  '雪山',
-  '日出',
-  '晚霞',
-  '月亮',
-  '古镇',
-  '烧烤',
-  '咖啡',
-  '骑行',
-  '相机',
-  'GitHub',
-]
+/**
+ * The words the empty search overlay offers. A fork starts with no records, and a word
+ * that finds nothing used to fail the build, so this is a short list that suits anyone;
+ * what the site is actually about comes from its places (getPlaceNames).
+ */
+const HOT_WORDS = ['生日', '咖啡', '旅行', '照片', '朋友']
 
 let hotWords: Promise<{ word: string; count: number }[]> | undefined
 
@@ -88,12 +76,26 @@ let hotWords: Promise<{ word: string; count: number }[]> | undefined
  * Counted once a build: every page's search overlay shows them.
  */
 export function getHotWords() {
-  hotWords ??= getSearchEntries().then((all) =>
-    HOT_WORDS.map((word) => {
-      const count = searchEntries(all, word).length
-      if (count === 0) throw new Error(`The search hot word "${word}" finds nothing.`)
-      return { word, count }
-    }),
-  )
+  hotWords ??= getSearchEntries().then((all) => {
+    // A word nothing finds is left out rather than failing the build: the list follows the
+    // site's own records, which a fresh fork starts without.
+    const words = [...new Set([...HOT_WORDS, ...getPlaceNames(all)])]
+
+    return words
+      .map((word) => ({ word, count: searchEntries(all, word).length }))
+      .filter(({ count }) => count > 0)
+      .slice(0, 8)
+  })
   return hotWords
+}
+
+/** The places the Moments were at, the most used first. */
+function getPlaceNames(all: SearchEntry[]): string[] {
+  const counts = new Map<string, number>()
+
+  for (const entry of all) {
+    if (entry.place) counts.set(entry.place, (counts.get(entry.place) ?? 0) + 1)
+  }
+
+  return [...counts.entries()].sort((first, second) => second[1] - first[1]).map(([place]) => place)
 }

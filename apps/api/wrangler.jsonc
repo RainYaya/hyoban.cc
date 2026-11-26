@@ -1,5 +1,5 @@
 {
-  "name": "hyoban-cc-api",
+  "name": "my-blog-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-23",
   // The spec's Zod is most of the bundle; minifying takes it from 800 to 480 KiB.
@@ -9,8 +9,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "hyoban-cc",
-      "database_id": "d4330b94-a98a-4a1e-ae7c-36d0570f4547",
+      "database_name": "my-blog",
+      "database_id": "4602ead0-9208-4dae-a972-02fa781d56f4",
       "migrations_dir": "migrations",
     },
   ],
@@ -21,7 +21,7 @@
   // and the Telegram channel the Moments are posted to.
   "vars": {
     "DIVISIONS_URL": "https://geo.datav.aliyun.com/areas_v3/bound",
-    "TELEGRAM_CHAT_ID": "@hyoban_travel",
+    "TELEGRAM_CHAT_ID": "",
   },
   // Posts to the channel what an earlier run left, as a write's run past its 30 seconds.
   "triggers": { "crons": ["*/15 * * * *"] },

@@ -68,6 +68,12 @@ export function readPlaces(root = getDataRoot()): Places {
 
 /** Each trip leg's route by its key, as the API fetched them. */
 export function readRoutes(root = getDataRoot()): Routes {
+  // A new site has no leg routed yet and no routes.json at all: an empty set draws every
+  // leg straight between its ends until something routes it.
+  if (!existsSync(join(root, 'routes.json'))) {
+    return routesSchema.parse({})
+  }
+
   return routesSchema.parse(readJson('routes.json', root))
 }
 
